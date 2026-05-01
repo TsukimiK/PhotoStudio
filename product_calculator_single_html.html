@@ -1,0 +1,1013 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>フォトスタジオ計算アプリ</title>
+  <style>
+    :root {
+      --bg: #101114;
+      --panel: #181a20;
+      --panel-2: #20232b;
+      --text: #f6f1e8;
+      --muted: #b8ad9d;
+      --line: rgba(255, 255, 255, 0.12);
+      --accent: #d9b56f;
+      --accent-2: #8c6a32;
+      --danger: #e56b6f;
+      --ok: #6be0a5;
+      --shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(217,181,111,.22), transparent 35%),
+        radial-gradient(circle at bottom right, rgba(140,106,50,.18), transparent 35%),
+        var(--bg);
+      min-height: 100vh;
+    }
+
+    button, input, select {
+      font: inherit;
+    }
+
+    button {
+      border: none;
+      cursor: pointer;
+      color: inherit;
+    }
+
+    .app {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 32px 0 48px;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1.3fr .7fr;
+      gap: 20px;
+      align-items: stretch;
+      margin-bottom: 20px;
+    }
+
+    .hero-card, .panel {
+      background: linear-gradient(145deg, rgba(255,255,255,.06), rgba(255,255,255,.025));
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+    }
+
+    .hero-card {
+      padding: 28px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-card::after {
+      content: "";
+      position: absolute;
+      width: 220px;
+      height: 220px;
+      border: 1px solid rgba(217,181,111,.22);
+      border-radius: 999px;
+      right: -70px;
+      top: -70px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(28px, 5vw, 46px);
+      letter-spacing: .04em;
+    }
+
+    .lead {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .summary-card {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .summary-label {
+      color: var(--muted);
+      font-size: 14px;
+      margin-bottom: 6px;
+    }
+
+    .summary-total {
+      font-size: clamp(32px, 5vw, 48px);
+      font-weight: 800;
+      color: var(--accent);
+      letter-spacing: .02em;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 390px;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .panel {
+      padding: 20px;
+    }
+
+    .panel-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .panel-title h2 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: .04em;
+    }
+
+    .tools {
+      display: grid;
+      grid-template-columns: 1fr 180px;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .field, .select {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: rgba(0,0,0,.18);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 12px 13px;
+      outline: none;
+    }
+
+    .field:focus, .select:focus {
+      border-color: rgba(217,181,111,.68);
+      box-shadow: 0 0 0 4px rgba(217,181,111,.09);
+    }
+
+    .select option { background: #17191f; }
+
+    .products {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .product-card {
+      background: rgba(255,255,255,.045);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 15px;
+      transition: transform .18s ease, border-color .18s ease, background .18s ease;
+    }
+
+    .product-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(217,181,111,.45);
+      background: rgba(255,255,255,.07);
+    }
+
+    .product-name {
+      font-weight: 760;
+      margin-bottom: 8px;
+      line-height: 1.4;
+    }
+
+    .product-meta {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.55;
+      margin-bottom: 8px;
+    }
+
+    .sale-period {
+      display: inline-block;
+      color: var(--accent);
+      font-size: 12px;
+      line-height: 1.5;
+      margin-bottom: 12px;
+      padding: 4px 8px;
+      border: 1px solid rgba(217,181,111,.22);
+      border-radius: 999px;
+      background: rgba(217,181,111,.07);
+    }
+
+    .product-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .price {
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .btn {
+      border-radius: 999px;
+      padding: 10px 13px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #17120a;
+      font-weight: 800;
+      box-shadow: 0 8px 18px rgba(217,181,111,.18);
+    }
+
+    .btn.secondary {
+      background: rgba(255,255,255,.08);
+      color: var(--text);
+      box-shadow: none;
+      border: 1px solid var(--line);
+    }
+
+    .btn.danger {
+      background: rgba(229,107,111,.15);
+      color: #ffb4b8;
+      box-shadow: none;
+      border: 1px solid rgba(229,107,111,.25);
+    }
+
+    .btn.small {
+      padding: 7px 10px;
+      font-size: 13px;
+    }
+
+    .cart-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .cart-item {
+      display: grid;
+      gap: 10px;
+      background: rgba(255,255,255,.045);
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      padding: 13px;
+    }
+
+    .cart-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .cart-name {
+      font-weight: 750;
+      line-height: 1.4;
+    }
+
+    .cart-sub {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+
+    .qty-row {
+      display: grid;
+      grid-template-columns: 38px 1fr 38px;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .icon-btn {
+      height: 38px;
+      border-radius: 12px;
+      background: rgba(255,255,255,.08);
+      border: 1px solid var(--line);
+      color: var(--text);
+      font-weight: 900;
+    }
+
+    .qty-input {
+      text-align: center;
+      height: 38px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: rgba(0,0,0,.18);
+      color: var(--text);
+      outline: none;
+    }
+
+    .staff-meal-box {
+      margin-top: 16px;
+      padding: 14px;
+      border: 1px solid rgba(217,181,111,.25);
+      border-radius: 15px;
+      background: rgba(217,181,111,.07);
+    }
+
+    .check-label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      font-weight: 800;
+    }
+
+    .check-label input {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--accent);
+    }
+
+    .check-help {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+      margin: 8px 0 0 30px;
+    }
+
+    .totals {
+      border-top: 1px solid var(--line);
+      margin-top: 16px;
+      padding-top: 16px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .total-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      color: var(--muted);
+    }
+
+    .total-row strong {
+      color: var(--text);
+    }
+
+    .total-row.discount strong {
+      color: var(--ok);
+    }
+
+    .total-row.grand {
+      color: var(--text);
+      font-size: 22px;
+      font-weight: 850;
+      padding-top: 8px;
+    }
+
+    .total-row.grand strong {
+      color: var(--accent);
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .empty {
+      border: 1px dashed rgba(255,255,255,.2);
+      border-radius: 16px;
+      color: var(--muted);
+      text-align: center;
+      padding: 28px 16px;
+      line-height: 1.7;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%) translateY(24px);
+      opacity: 0;
+      background: rgba(20, 22, 28, .94);
+      border: 1px solid rgba(217,181,111,.35);
+      color: var(--text);
+      padding: 12px 16px;
+      border-radius: 999px;
+      box-shadow: var(--shadow);
+      transition: .2s ease;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.7;
+      margin-top: 12px;
+    }
+
+    @media (max-width: 880px) {
+      .hero, .grid { grid-template-columns: 1fr; }
+      .tools { grid-template-columns: 1fr; }
+      .summary-card { min-height: auto; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="hero">
+      <div class="hero-card">
+        <h1>フォトスタジオ計算アプリ</h1>
+      </div>
+
+      <div class="summary-card hero-card">
+        <div>
+          <div class="summary-label">現在の合計請求額</div>
+          <div class="summary-total" id="heroTotal">¥0</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <section class="panel product-panel">
+        <div class="panel-title">
+          <h2>商品一覧</h2>
+          <button class="btn secondary small" id="showAllBtn">全表示</button>
+        </div>
+
+        <div class="tools">
+          <input class="field" id="searchInput" type="search" placeholder="商品名・カテゴリで検索" />
+          <select class="select" id="categorySelect"></select>
+        </div>
+
+        <div class="products" id="productList"></div>
+      </section>
+
+      <aside class="panel">
+        <div class="panel-title">
+          <h2>計算内容</h2>
+          <button class="btn danger small" id="clearCartBtn">全削除</button>
+        </div>
+
+        <div id="cartList" class="cart-list"></div>
+
+        <div class="staff-meal-box">
+          <label class="check-label">
+            <input id="staffMeal" type="checkbox" />
+            まかない / 従業員割引を適用
+          </label>
+          <p class="check-help">チェックを入れると合計請求額が4割引になります。</p>
+        </div>
+
+        <div class="totals">
+          <div class="total-row"><span>小計</span><strong id="subtotal">¥0</strong></div>
+          <div class="total-row discount" id="staffDiscountRow"><span>まかない割引（40%）</span><strong id="staffDiscount">-¥0</strong></div>
+          <div class="total-row grand"><span>合計請求額</span><strong id="grandTotal">¥0</strong></div>
+        </div>
+
+        <div class="actions">
+          <button class="btn" id="copyBtn">合計請求額をコピー</button>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <div class="toast" id="toast">コピーしました</div>
+
+  <script>
+    // ===============================
+    // 商品マスタ
+    // 今後商品を増やす場合は、この配列に追加してください。
+    // idは重複しない英数字にしてください。
+    // ===============================
+    const PRODUCTS = [
+      // 恒常商品
+      {
+        id: "bon_anniversaire",
+        name: "Bon anniversaire !（ボン・アニヴェルセール！）",
+        category: "恒常商品",
+        price: 10000000,
+        unit: "個",
+        description: "あなたに祝福を込めて",
+        note: "効果：なし / エモート：/e gift / 自分のみに表示・Happy Birthday to you が再生"
+      },
+      {
+        id: "blanc_jewel_lip",
+        name: "Blanc Jewel Lip（ブラン・ジュエル・リップ）",
+        category: "恒常商品",
+        price: 1000000,
+        unit: "個",
+        description: "一大切な人へ届ける彩り一 白と黒の静寂に、深紅の輝きと特別な彩りを貴方に。",
+        note: "効果：なし / エモート：/e rose / 自分のみに表示"
+      },
+      {
+        id: "animal_bubble_duck",
+        name: "☆あにまるばぶる☆（あひるさん）",
+        category: "恒常商品",
+        price: 10000,
+        unit: "個",
+        description: "ぷかぷかしゃぼんだま、いっぱいとばそう！",
+        note: "効果：シャボン玉を吹く"
+      },
+      {
+        id: "animal_bubble_panda",
+        name: "☆あにまるばぶる☆（ぱんださん）",
+        category: "恒常商品",
+        price: 10000,
+        unit: "個",
+        description: "ふわふわしゃぼんだま、いっしょにあそぼ～",
+        note: "効果：シャボン玉を吹く"
+      },
+      {
+        id: "animal_bubble_chowchow",
+        name: "☆あにまるばぶる☆（ちゃうちゃうくん）",
+        category: "恒常商品",
+        price: 10000,
+        unit: "個",
+        description: "おおきなしゃぼんだま、たくさんつくれるかな？",
+        note: "効果：シャボン玉を吹く"
+      },
+      {
+        id: "animal_bubble_penguin",
+        name: "☆あにまるばぶる☆（ぺんぎんちゃん）",
+        category: "恒常商品",
+        price: 10000,
+        unit: "個",
+        description: "きらきらしゃぼんだま、おそらへふわふわ～",
+        note: "効果：シャボン玉を吹く"
+      },
+      {
+        id: "yuragi",
+        name: "幽-Yuragi-",
+        category: "恒常商品",
+        price: 10000000,
+        unit: "個",
+        description: "白と黒に霞む、美の気配。指先から零れる、かすかな揺らぎ。",
+        note: "効果：Weapon Positionできる / エモート：扇子を仰ぐ"
+      },
+
+      // 限定商品：新しいものが上
+      {
+        id: "lily_garden",
+        name: "Lily Garden",
+        category: "限定商品",
+        price: 3000000,
+        unit: "個",
+        description: "澄んだ輝きとやさしい彩りを宿す。",
+        salePeriod: "未記載",
+        note: "効果：なし / エモート：/e rose"
+      },
+      {
+        id: "violet_garden",
+        name: "Violet Garden",
+        category: "限定商品",
+        price: 3000000,
+        unit: "個",
+        description: "深みのある艶めきと上品な彩りを纏う。",
+        salePeriod: "未記載",
+        note: "効果：なし / エモート：/e rose"
+      },
+      {
+        id: "bunny_bunny_easter",
+        name: "BUNNY！BUNNY！EASTER！",
+        category: "限定商品",
+        price: 3000000,
+        unit: "個",
+        description: "うさぎとたまごのハッピーなお祝い！ きらきらリップで、春を楽しもう！",
+        salePeriod: "2026.04.03〜04.17",
+        note: "効果：なし / エモート：/e rose"
+      },
+      {
+        id: "gekkaryouran",
+        name: "月下繚乱",
+        category: "限定商品",
+        price: 3000000,
+        unit: "個",
+        description: "月下に照らされ、緋を纏う。",
+        salePeriod: "2026.03.15〜03.31",
+        note: "効果：なし / エモート：/e rose"
+      },
+      {
+        id: "sakura_gift",
+        name: "Sakura Gift",
+        category: "限定商品",
+        price: 3000000,
+        unit: "個",
+        description: "満開の笑顔で。",
+        salePeriod: "2026.03.01〜03.15",
+        note: "効果：なし / エモート：/e rose"
+      },
+      {
+        id: "pour_mon_merci",
+        name: "Pour Mon Merci",
+        category: "限定商品",
+        price: 3000000,
+        unit: "個",
+        description: "甘さの奥に、とろけるような感謝を。チョコレートは“ありがとう”を伝える贈り物。",
+        salePeriod: "2026.02.08〜02.15",
+        note: "効果：なし / エモート：/e rose"
+      },
+      {
+        id: "pour_mon_amour",
+        name: "Pour Mon Amour",
+        category: "限定商品",
+        price: 3000000,
+        unit: "個",
+        description: "甘さの奥に、伝えきれない想いを。マカロンは“特別”を意味する贈り物。",
+        salePeriod: "2026.02.08〜02.15",
+        note: "効果：なし / エモート：/e rose"
+      },
+      {
+        id: "world_is_mine",
+        name: "World Is Mine",
+        category: "限定商品",
+        price: 10000000,
+        unit: "個",
+        description: "姫宮みくる×Noir et Blanc コラボコスメのアイシャドウパレット",
+        salePeriod: "未記載",
+        note: "効果：なし / エモート：/e nervous / 自分のみに表示"
+      },
+      {
+        id: "yukitsubaki",
+        name: "雪椿 -ＹＵＫＩＴＳＵＢＡＫＩ-",
+        category: "限定商品",
+        price: 3000000,
+        unit: "個",
+        description: "－雪原に咲く、凛とした赤－ 静寂な雪景色に咲く一輪の椿の如く。揺れる結晶と金色の煌めきを纏い、新年の唇に気高い美しさを宿して。",
+        salePeriod: "2026.01.01",
+        note: "効果：なし / エモート：/e rose"
+      },
+      {
+        id: "snow_coronation",
+        name: "Snow Coronation（スノー コロネーション）",
+        category: "限定商品",
+        price: 5000000,
+        unit: "個",
+        description: "一凍てつく世界で一番の輝きを一 今宵は貴方が女王になるための戴冠式。氷のティアラを瞼にのせ、雪のヴェールを肌に纏う。",
+        salePeriod: "2025.12.19〜12.26",
+        note: "効果：なし / 使用後に2つのアイテムが出てくる / 数量限定15個"
+      },
+      {
+        id: "christmas_carol_rouge",
+        name: "Christmas Carol Rouge（クリスマス・キャロル・ルージュ）",
+        category: "限定商品",
+        price: 1000000,
+        unit: "個",
+        description: "一唇に灯る幸福のレッド一 聖夜に響くキャロルのような、温かな輝きを届けるホリデーリップ。",
+        salePeriod: "2025.12.19〜12.26",
+        note: "効果：なし / エモート：/e rose"
+      },
+
+      // 特典
+      {
+        id: "bonus_bromide",
+        name: "特典ブロマイド",
+        category: "特典",
+        price: 0,
+        unit: "枚",
+        description: "姫宮みくるコラボコスメの購入特典（全3種）",
+        note: "使用で中からブロマイドが1枚出てくる / 計算上は0円"
+      },
+
+      // おろし商品
+      {
+        id: "flamimi",
+        name: "Flamimi（フラミミ）",
+        category: "おろし商品",
+        price: 40000,
+        unit: "個",
+        description: "ふわふわピンクの小さな写真家",
+        note: "効果：ストレス20%回復 / エモート：superhero / 卸店舗：花屋 / 卸値：20,000円"
+      },
+      {
+        id: "kasumi",
+        name: "霞-Kasumi-",
+        category: "おろし商品",
+        price: 30000,
+        unit: "本",
+        description: "白と黒が描く、静かな煙のゆらぎ。手元に宿る、細身の煙管。",
+        note: "効果：ストレス10%回復 / エモート：smoke4 / Box：10本入り / 50本以上のまとめ買いのみ / 卸店舗：煙草屋 / 卸値：10,000円"
+      },
+
+      // 他店舗卸商品
+      {
+        id: "shiro_neko_bubble",
+        name: "白猫のふわふわシャボン",
+        category: "他店舗卸商品",
+        price: 10000,
+        unit: "個",
+        description: "ぷくぷくってやってふわふわーってしよ！",
+        note: "効果：シャボン玉を吹く / 卸先：紫福屋"
+      },
+      {
+        id: "suzume_bubble",
+        name: "すずめしゃぼん",
+        category: "他店舗卸商品",
+        price: 10000,
+        unit: "個",
+        description: "しゃぼんだまといっしょにそらへ～",
+        note: "効果：シャボン玉を吹く / 卸先：自販機.com"
+      }
+    ];
+
+    const STORAGE_KEY = "standalone_product_calculator_v2";
+    const STAFF_MEAL_DISCOUNT_RATE = 0.4;
+
+    const state = {
+      cart: [],
+      staffMeal: false,
+      search: "",
+      category: "all"
+    };
+
+    const yen = new Intl.NumberFormat("ja-JP", {
+      style: "currency",
+      currency: "JPY",
+      maximumFractionDigits: 0
+    });
+
+    const els = {
+      productList: document.getElementById("productList"),
+      cartList: document.getElementById("cartList"),
+      searchInput: document.getElementById("searchInput"),
+      categorySelect: document.getElementById("categorySelect"),
+      subtotal: document.getElementById("subtotal"),
+      staffDiscountRow: document.getElementById("staffDiscountRow"),
+      staffDiscount: document.getElementById("staffDiscount"),
+      grandTotal: document.getElementById("grandTotal"),
+      heroTotal: document.getElementById("heroTotal"),
+      staffMeal: document.getElementById("staffMeal"),
+      copyBtn: document.getElementById("copyBtn"),
+      clearCartBtn: document.getElementById("clearCartBtn"),
+      showAllBtn: document.getElementById("showAllBtn"),
+      toast: document.getElementById("toast")
+    };
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        cart: state.cart,
+        staffMeal: state.staffMeal
+      }));
+    }
+
+    function load() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      try {
+        const data = JSON.parse(raw);
+        state.cart = Array.isArray(data.cart) ? data.cart : [];
+        state.staffMeal = Boolean(data.staffMeal);
+      } catch (_) {
+        localStorage.removeItem(STORAGE_KEY);
+      }
+    }
+
+    function getProduct(id) {
+      return PRODUCTS.find(product => product.id === id);
+    }
+
+    function addToCart(id) {
+      const product = getProduct(id);
+      if (!product) return;
+      const found = state.cart.find(item => item.id === id);
+      if (found) {
+        found.qty += 1;
+      } else {
+        state.cart.push({ id, qty: 1 });
+      }
+      render();
+      save();
+    }
+
+    function removeFromCart(id) {
+      state.cart = state.cart.filter(item => item.id !== id);
+      render();
+      save();
+    }
+
+    function changeQty(id, qty) {
+      const item = state.cart.find(row => row.id === id);
+      if (!item) return;
+      item.qty = Math.max(0, Number(qty) || 0);
+      if (item.qty <= 0) removeFromCart(id);
+      render();
+      save();
+    }
+
+    function calcTotals() {
+      const subtotal = state.cart.reduce((sum, item) => {
+        const product = getProduct(item.id);
+        if (!product) return sum;
+        return sum + product.price * item.qty;
+      }, 0);
+
+      const staffDiscount = state.staffMeal ? Math.floor(subtotal * STAFF_MEAL_DISCOUNT_RATE) : 0;
+      const total = Math.max(0, subtotal - staffDiscount);
+
+      return { subtotal, staffDiscount, total };
+    }
+
+    function renderCategories() {
+      const categories = ["all", ...new Set(PRODUCTS.map(product => product.category))];
+      els.categorySelect.innerHTML = categories.map(category => {
+        const label = category === "all" ? "すべてのカテゴリ" : category;
+        return `<option value="${escapeHtml(category)}">${escapeHtml(label)}</option>`;
+      }).join("");
+      els.categorySelect.value = state.category;
+    }
+
+    function renderProducts() {
+      const keyword = state.search.trim().toLowerCase();
+      const products = PRODUCTS.filter(product => {
+        const matchKeyword = !keyword || `${product.name} ${product.category} ${product.description} ${product.salePeriod || ""} ${product.note}`.toLowerCase().includes(keyword);
+        const matchCategory = state.category === "all" || product.category === state.category;
+        return matchKeyword && matchCategory;
+      });
+
+      if (products.length === 0) {
+        els.productList.innerHTML = `<div class="empty">該当する商品がありません。</div>`;
+        return;
+      }
+
+      els.productList.innerHTML = products.map(product => `
+        <article class="product-card">
+          <div class="product-name">${escapeHtml(product.name)}</div>
+          <div class="product-meta">${escapeHtml(product.description || "")}</div>
+          ${product.category === "限定商品" ? `<div class="sale-period">販売期間：${escapeHtml(product.salePeriod || "未記載")}</div>` : ""}
+          <div class="product-bottom">
+            <div class="price">${yen.format(product.price)}</div>
+            <button class="btn small" data-add="${escapeHtml(product.id)}">追加</button>
+          </div>
+        </article>
+      `).join("");
+
+      els.productList.querySelectorAll("[data-add]").forEach(button => {
+        button.addEventListener("click", () => addToCart(button.dataset.add));
+      });
+    }
+
+    function renderCart() {
+      if (state.cart.length === 0) {
+        els.cartList.innerHTML = `<div class="empty">商品を追加すると、ここに計算内容が表示されます。</div>`;
+        return;
+      }
+
+      els.cartList.innerHTML = state.cart.map(item => {
+        const product = getProduct(item.id);
+        if (!product) return "";
+        const itemTotal = product.price * item.qty;
+        return `
+          <article class="cart-item">
+            <div class="cart-head">
+              <div>
+                <div class="cart-name">${escapeHtml(product.name)}</div>
+                <div class="cart-sub">${yen.format(product.price)} × ${item.qty}${escapeHtml(product.unit)} = ${yen.format(itemTotal)}</div>
+              </div>
+              <button class="btn danger small" data-remove="${escapeHtml(product.id)}">削除</button>
+            </div>
+            <div class="qty-row">
+              <button class="icon-btn" data-minus="${escapeHtml(product.id)}">−</button>
+              <input class="qty-input" data-qty="${escapeHtml(product.id)}" type="number" min="0" step="1" value="${item.qty}" aria-label="数量" />
+              <button class="icon-btn" data-plus="${escapeHtml(product.id)}">＋</button>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      els.cartList.querySelectorAll("[data-remove]").forEach(button => {
+        button.addEventListener("click", () => removeFromCart(button.dataset.remove));
+      });
+      els.cartList.querySelectorAll("[data-minus]").forEach(button => {
+        button.addEventListener("click", () => {
+          const item = state.cart.find(row => row.id === button.dataset.minus);
+          if (item) changeQty(item.id, item.qty - 1);
+        });
+      });
+      els.cartList.querySelectorAll("[data-plus]").forEach(button => {
+        button.addEventListener("click", () => {
+          const item = state.cart.find(row => row.id === button.dataset.plus);
+          if (item) changeQty(item.id, item.qty + 1);
+        });
+      });
+      els.cartList.querySelectorAll("[data-qty]").forEach(input => {
+        input.addEventListener("change", () => changeQty(input.dataset.qty, input.value));
+      });
+    }
+
+    function renderTotals() {
+      const totals = calcTotals();
+      els.subtotal.textContent = yen.format(totals.subtotal);
+      els.staffDiscount.textContent = `-${yen.format(totals.staffDiscount)}`;
+      els.staffDiscountRow.style.display = state.staffMeal ? "flex" : "none";
+      els.grandTotal.textContent = yen.format(totals.total);
+      els.heroTotal.textContent = yen.format(totals.total);
+    }
+
+    function renderInputs() {
+      els.staffMeal.checked = state.staffMeal;
+      els.searchInput.value = state.search;
+      els.categorySelect.value = state.category;
+    }
+
+    function render() {
+      renderProducts();
+      renderCart();
+      renderTotals();
+      renderInputs();
+    }
+
+    function copyTotal() {
+      const totals = calcTotals();
+      const plainTotal = String(totals.total);
+
+      // file:// で直接開いた場合など、navigator.clipboard が使えない環境にも対応
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(plainTotal)
+          .then(() => showToast(`合計請求額 ${plainTotal} をコピーしました`))
+          .catch(() => fallbackCopy(plainTotal));
+      } else {
+        fallbackCopy(plainTotal);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.setAttribute("readonly", "");
+      textarea.style.position = "fixed";
+      textarea.style.left = "-9999px";
+      textarea.style.top = "0";
+      document.body.appendChild(textarea);
+      textarea.focus();
+      textarea.select();
+
+      try {
+        const success = document.execCommand("copy");
+        showToast(success ? `合計請求額 ${text} をコピーしました` : "コピーに失敗しました");
+      } catch (_) {
+        showToast("コピーに失敗しました");
+      } finally {
+        document.body.removeChild(textarea);
+      }
+    }
+
+    function showToast(message) {
+      els.toast.textContent = message;
+      els.toast.classList.add("show");
+      window.setTimeout(() => els.toast.classList.remove("show"), 1800);
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    els.searchInput.addEventListener("input", event => {
+      state.search = event.target.value;
+      renderProducts();
+    });
+
+    els.categorySelect.addEventListener("change", event => {
+      state.category = event.target.value;
+      renderProducts();
+    });
+
+    els.staffMeal.addEventListener("change", event => {
+      state.staffMeal = event.target.checked;
+      renderTotals();
+      save();
+    });
+
+    els.copyBtn.addEventListener("click", copyTotal);
+
+    els.clearCartBtn.addEventListener("click", () => {
+      state.cart = [];
+      render();
+      save();
+      showToast("計算内容を全削除しました");
+    });
+
+    els.showAllBtn.addEventListener("click", () => {
+      state.search = "";
+      state.category = "all";
+      render();
+    });
+
+    load();
+    renderCategories();
+    render();
+  </script>
+</body>
+</html>
